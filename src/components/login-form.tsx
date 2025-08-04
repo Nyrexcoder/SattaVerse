@@ -3,6 +3,7 @@
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
+import { useRouter } from 'next/navigation'
 
 import { Button } from "@/components/ui/button"
 import {
@@ -28,6 +29,7 @@ const formSchema = z.object({
 
 export function LoginForm() {
   const { toast } = useToast()
+  const router = useRouter();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -40,8 +42,13 @@ export function LoginForm() {
     console.log(values)
     toast({
       title: "Logged In",
-      description: "Welcome back!",
+      description: "Welcome back! Redirecting to your wallet...",
     })
+    // We would normally handle real auth here.
+    // For now, just redirecting to the wallet page.
+    setTimeout(() => {
+        router.push('/wallet');
+    }, 1000);
   }
 
   return (
