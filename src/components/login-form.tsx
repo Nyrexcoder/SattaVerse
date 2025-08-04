@@ -40,14 +40,21 @@ export function LoginForm() {
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     console.log(values)
+    // In a real app, you'd get a token and manage session state.
+    // For this prototype, we'll use localStorage to simulate the session.
+    localStorage.setItem("isLoggedIn", "true");
     toast({
       title: "Logged In",
-      description: "Welcome back! Redirecting to your wallet...",
+      description: "Welcome back! Redirecting to the home page...",
     })
+    
     // We would normally handle real auth here.
-    // For now, just redirecting to the wallet page.
-    setTimeout(() => {
-        router.push('/wallet');
+    // For now, just redirecting to the home page.
+     setTimeout(() => {
+        router.push('/');
+        // We trigger a reload to ensure the UserAuthButton component re-renders
+        // with the updated login state from localStorage.
+        window.location.assign('/');
     }, 1000);
   }
 
