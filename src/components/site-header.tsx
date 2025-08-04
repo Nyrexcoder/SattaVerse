@@ -1,6 +1,6 @@
-import { Trophy, Wallet } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import { UserAuthButton } from './user-auth-button';
 
 export function SiteHeader() {
   return (
@@ -13,12 +13,9 @@ export function SiteHeader() {
           </Link>
         </div>
         <div className="flex flex-1 items-center justify-end space-x-4">
-          <Button asChild variant="ghost">
-            <Link href="/wallet">
-              <Wallet className="h-5 w-5 mr-2" />
-              Wallet
-            </Link>
-          </Button>
+          <nav className="flex items-center space-x-2">
+            <UserAuthButton />
+          </nav>
         </div>
       </div>
     </header>
