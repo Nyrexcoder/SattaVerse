@@ -7,10 +7,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { ArrowUpRight, PlusCircle, ArrowDownLeft, Landmark, Wallet as WalletIcon } from 'lucide-react';
+import { ArrowUpRight, PlusCircle, ArrowDownLeft, Landmark, Wallet as WalletIcon, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
+import { MockPaymentGateway } from './mock-payment-gateway';
+import { Switch } from "@/components/ui/switch";
 
 interface WalletDashboardProps {
   wallet: Wallet;
@@ -18,26 +20,34 @@ interface WalletDashboardProps {
   bankAccounts: BankAccount[];
 }
 
-export function WalletDashboard({ wallet, transactions, bankAccounts }: WalletDashboardProps) {
-  const [addAmount, setAddAmount] = useState('');
+export function WalletDashboard({ wallet, transactions, bankAccounts: initialBankAccounts }: WalletDashboardProps) {
+  const [addAmount, setAddAmount] = useState('10');
   const [withdrawAmount, setWithdrawAmount] = useState('');
+  const [bankAccounts, setBankAccounts] = useState<BankAccount[]>(initialBankAccounts);
   const [selectedBank, setSelectedBank] = useState<string | undefined>(bankAccounts.find(b => b.isPrimary)?.id);
+  const [isPaymentGatewayOpen, setIsPaymentGatewayOpen] = useState(false);
   const { toast } = useToast();
 
   const handleAddMoney = () => {
-    if (parseFloat(addAmount) < 10) {
+    if (!addAmount || parseFloat(addAmount) < 10) {
       toast({
         variant: "destructive",
         title: "Invalid Amount",
         description: "Minimum amount to add is ₹10.",
       });
-      return;
+      return false;
     }
+    setIsPaymentGatewayOpen(true);
+    return true;
+  };
+  
+  const handlePaymentSuccess = () => {
     toast({
       title: "Success",
       description: `₹${addAmount} has been added to your wallet.`,
     });
-    setAddAmount('');
+    setAddAmount('10');
+    setIsPaymentGatewayOpen(false);
   };
 
   const handleWithdraw = () => {
@@ -64,6 +74,18 @@ export function WalletDashboard({ wallet, transactions, bankAccounts }: WalletDa
     setWithdrawAmount('');
   };
 
+  const handleSetPrimary = (accountId: string) => {
+    setBankAccounts(prevAccounts => 
+      prevAccounts.map(account => ({
+        ...account,
+        isPrimary: account.id === accountId
+      }))
+    );
+    toast({
+      title: "Primary Account Updated",
+      description: "Your primary bank account has been changed.",
+    });
+  };
 
   const recentTransactions = transactions.slice(0, 3);
 
@@ -86,38 +108,44 @@ export function WalletDashboard({ wallet, transactions, bankAccounts }: WalletDa
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               <Dialog>
-                <DialogTrigger asChild>
-                  <Button size="lg" className="w-full bg-green-600 hover:bg-green-700 text-white">
-                    <PlusCircle className="mr-2" /> Add Money
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Add Money to Wallet</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="add-amount">Amount (Min. ₹10)</Label>
-                      <Input 
-                        id="add-amount" 
-                        type="number" 
-                        placeholder="Enter amount" 
-                        value={addAmount}
-                        onChange={(e) => setAddAmount(e.target.value)}
-                        min="10"
-                      />
+               <Dialog open={isPaymentGatewayOpen} onOpenChange={setIsPaymentGatewayOpen}>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button size="lg" className="w-full bg-green-600 hover:bg-green-700 text-white">
+                      <PlusCircle className="mr-2" /> Add Money
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Add Money to Wallet</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="add-amount">Amount (Min. ₹10)</Label>
+                        <Input 
+                          id="add-amount" 
+                          type="number" 
+                          placeholder="Enter amount" 
+                          value={addAmount}
+                          onChange={(e) => setAddAmount(e.target.value)}
+                          min="10"
+                        />
+                      </div>
                     </div>
-                  </div>
-                  <DialogFooter>
-                    <DialogClose asChild>
-                      <Button variant="outline">Cancel</Button>
-                    </DialogClose>
-                    <DialogClose asChild>
-                      <Button onClick={handleAddMoney}>Confirm Add</Button>
-                    </DialogClose>
-                  </DialogFooter>
-                </DialogContent>
+                    <DialogFooter>
+                      <DialogClose asChild>
+                        <Button variant="outline">Cancel</Button>
+                      </DialogClose>
+                      <Button onClick={() => handleAddMoney() && setIsPaymentGatewayOpen(true)}>Proceed to Pay</Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+                 <MockPaymentGateway
+                   isOpen={isPaymentGatewayOpen}
+                   onClose={() => setIsPaymentGatewayOpen(false)}
+                   onPaymentSuccess={handlePaymentSuccess}
+                   amount={parseFloat(addAmount) || 0}
+                 />
               </Dialog>
 
               <Dialog>
@@ -218,10 +246,19 @@ export function WalletDashboard({ wallet, transactions, bankAccounts }: WalletDa
             {bankAccounts.map(bank => (
               <div key={bank.id} className="flex items-start gap-4 p-3 border rounded-lg">
                 <Landmark className="h-6 w-6 text-muted-foreground mt-1" />
-                <div>
-                  <p className="font-semibold">{bank.bankName} {bank.isPrimary && <span className="text-xs text-primary font-medium ml-2">(Primary)</span>}</p>
+                <div className="flex-1">
+                  <p className="font-semibold">{bank.bankName}</p>
                   <p className="text-sm text-muted-foreground">{bank.accountNumber}</p>
                   <p className="text-xs text-muted-foreground">IFSC: {bank.ifsc}</p>
+                </div>
+                 <div className="flex flex-col items-center gap-2">
+                    <Switch
+                        id={`primary-switch-${bank.id}`}
+                        checked={bank.isPrimary}
+                        onCheckedChange={() => handleSetPrimary(bank.id)}
+                        aria-label="Set as primary"
+                    />
+                    <Label htmlFor={`primary-switch-${bank.id}`} className="text-xs text-muted-foreground">Primary</Label>
                 </div>
               </div>
             ))}
