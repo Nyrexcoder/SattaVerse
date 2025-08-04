@@ -4,6 +4,8 @@ import { ResultsDisplay } from '@/components/results-display';
 import { HistoricalResults } from '@/components/historical-results';
 import { gameStates, results } from '@/lib/data';
 import { subDays, format } from 'date-fns';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 
 export default function Home() {
   const todayStr = format(new Date(), 'yyyy-MM-dd');

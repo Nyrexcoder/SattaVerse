@@ -1,4 +1,4 @@
-import { subDays, format } from 'date-fns';
+import { subDays, format, subMinutes } from 'date-fns';
 
 export interface GameState {
   id: string;
@@ -10,6 +10,28 @@ export interface Result {
   stateId: string;
   winningNumber: number | null;
 }
+
+export interface Wallet {
+  balance: number;
+  currency: string;
+}
+
+export interface Transaction {
+  id: string;
+  type: 'credit' | 'debit';
+  amount: number;
+  description: string;
+  date: string; // ISO 8601 format
+}
+
+export interface BankAccount {
+  id: string;
+  bankName: string;
+  accountNumber: string; // Partially masked
+  ifsc: string;
+  isPrimary: boolean;
+}
+
 
 export const gameStates: GameState[] = [
   { id: 'delhi-bazar', name: 'Delhi Bazar' },
@@ -57,4 +79,23 @@ export const results: Result[] = [
 
   // Historical Results
   ...generatePastResults(),
+];
+
+// Wallet and Transaction Data
+export const walletData: Wallet = {
+  balance: 1250.75,
+  currency: 'INR',
+};
+
+export const transactionsData: Transaction[] = [
+  { id: 'txn1', type: 'credit', amount: 500, description: 'Added via UPI', date: new Date().toISOString() },
+  { id: 'txn2', type: 'debit', amount: 100, description: 'Bet on Delhi Bazar', date: subMinutes(new Date(), 30).toISOString() },
+  { id: 'txn3', type: 'debit', amount: 50, description: 'Bet on Mumbai Royal', date: subDays(new Date(), 1).toISOString() },
+  { id: 'txn4', type: 'credit', amount: 2000, description: 'Winnings from Kolkata Knight', date: subDays(new Date(), 2).toISOString() },
+  { id: 'txn5', type: 'debit', amount: 1000, description: 'Withdrawal to Bank', date: subDays(new Date(), 3).toISOString() },
+];
+
+export const bankAccountsData: BankAccount[] = [
+  { id: 'bank1', bankName: 'State Bank of India', accountNumber: 'XXXX-XXXX-1234', ifsc: 'SBIN0001234', isPrimary: true },
+  { id: 'bank2', bankName: 'HDFC Bank', accountNumber: 'XXXX-XXXX-5678', ifsc: 'HDFC0005678', isPrimary: false },
 ];
